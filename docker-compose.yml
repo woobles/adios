@@ -1,0 +1,78 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql://adios:password@db:5432/adios
+      - REDIS_URL=redis://redis:6379/0
+      - GOOGLE_API_KEY=${GOOGLE_API_KEY}
+      - BASE_URL=http://localhost:8000
+      - STORAGE_PATH=/var/adios/audio
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    volumes:
+      - audio_storage:/var/adios/audio
+      - ./src:/app/src:ro
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: celery -A src.workers.celery_app worker -l info -Q default,polling,downloads,processing,llm
+    environment:
+      - DATABASE_URL=postgresql://adios:password@db:5432/adios
+      - REDIS_URL=redis://redis:6379/0
+      - GOOGLE_API_KEY=${GOOGLE_API_KEY}
+      - STORAGE_PATH=/var/adios/audio
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    volumes:
+      - audio_storage:/var/adios/audio
+      - ./src:/app/src:ro
+
+  beat:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: celery -A src.workers.celery_app beat -l info
+    environment:
+      - DATABASE_URL=postgresql://adios:password@db:5432/adios
+      - REDIS_URL=redis://redis:6379/0
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: adios
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: adios
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U adios"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    volumes:
+      - redis_data:/data
+
+volumes:
+  postgres_data:
+  redis_data:
+  audio_storage:

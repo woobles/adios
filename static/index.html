@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Adios - Podcast Ad Remover</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: #1a1a2e;
+            color: #eaeaea;
+            min-height: 100vh;
+            padding: 2rem;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        h1 {
+            font-size: 3rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+        }
+
+        header p {
+            color: #888;
+            font-size: 1.1rem;
+        }
+
+        .card {
+            background: #16213e;
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            border: 1px solid #0f3460;
+        }
+
+        .card h2 {
+            font-size: 1.2rem;
+            margin-bottom: 1rem;
+            color: #667eea;
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #aaa;
+            font-size: 0.9rem;
+        }
+
+        input[type="text"],
+        input[type="url"] {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 1px solid #0f3460;
+            border-radius: 8px;
+            background: #1a1a2e;
+            color: #eaeaea;
+            font-size: 1rem;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .feed-list {
+            list-style: none;
+        }
+
+        .feed-item {
+            background: #1a1a2e;
+            border: 1px solid #0f3460;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .feed-info h3 {
+            font-size: 1rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .feed-info p {
+            font-size: 0.85rem;
+            color: #888;
+        }
+
+        .feed-url {
+            font-family: monospace;
+            font-size: 0.8rem;
+            background: #0f3460;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            color: #667eea;
+            word-break: break-all;
+        }
+
+        .feed-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .feed-actions button {
+            padding: 0.5rem 1rem;
+            font-size: 0.85rem;
+        }
+
+        .btn-secondary {
+            background: #0f3460;
+        }
+
+        .btn-danger {
+            background: #e74c3c;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .status-pending { background: #f39c12; color: #000; }
+        .status-downloading { background: #3498db; }
+        .status-analyzing { background: #9b59b6; }
+        .status-trimming { background: #1abc9c; }
+        .status-completed { background: #27ae60; }
+        .status-failed { background: #e74c3c; }
+        .status-skipped { background: #95a5a6; }
+
+        .episodes-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .episode-item {
+            padding: 0.75rem;
+            border-bottom: 1px solid #0f3460;
+        }
+
+        .episode-item:last-child {
+            border-bottom: none;
+        }
+
+        .episode-title {
+            font-weight: 500;
+            margin-bottom: 0.25rem;
+        }
+
+        .episode-meta {
+            font-size: 0.85rem;
+            color: #888;
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 2rem;
+            color: #666;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 1rem;
+            color: #667eea;
+        }
+
+        .error {
+            background: rgba(231, 76, 60, 0.2);
+            border: 1px solid #e74c3c;
+            color: #e74c3c;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+        }
+
+        .copy-btn {
+            background: none;
+            border: 1px solid #667eea;
+            color: #667eea;
+            padding: 0.25rem 0.5rem;
+            font-size: 0.75rem;
+            cursor: pointer;
+            border-radius: 4px;
+            margin-left: 0.5rem;
+        }
+
+        .copy-btn:hover {
+            background: rgba(102, 126, 234, 0.2);
+            transform: none;
+            box-shadow: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Adios</h1>
+            <p>Remove ads from your favorite podcasts</p>
+        </header>
+
+        <div class="card">
+            <h2>Add Podcast Feed</h2>
+            <form id="add-feed-form">
+                <div class="form-group">
+                    <label for="feed-url">RSS Feed URL</label>
+                    <input type="url" id="feed-url" placeholder="https://feeds.example.com/podcast.xml" required>
+                </div>
+                <div class="form-group">
+                    <label for="feed-name">Name (optional)</label>
+                    <input type="text" id="feed-name" placeholder="My Favorite Podcast">
+                </div>
+                <button type="submit" id="add-btn">Add Feed</button>
+            </form>
+            <div id="add-error" class="error" style="display: none;"></div>
+        </div>
+
+        <div class="card">
+            <h2>Your Feeds</h2>
+            <div id="feeds-loading" class="loading">Loading feeds...</div>
+            <ul id="feeds-list" class="feed-list" style="display: none;"></ul>
+            <div id="feeds-empty" class="empty-state" style="display: none;">
+                No feeds added yet. Add a podcast RSS feed above to get started.
+            </div>
+        </div>
+
+        <div class="card" id="episodes-card" style="display: none;">
+            <h2>Episodes: <span id="selected-feed-name"></span></h2>
+            <div id="episodes-loading" class="loading">Loading episodes...</div>
+            <div id="episodes-list" class="episodes-list" style="display: none;"></div>
+            <div id="episodes-empty" class="empty-state" style="display: none;">
+                No episodes yet. Episodes will appear as they are discovered and processed.
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '/api';
+        let selectedFeedId = null;
+
+        // Load feeds on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            loadFeeds();
+        });
+
+        // Add feed form handler
+        document.getElementById('add-feed-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const url = document.getElementById('feed-url').value;
+            const name = document.getElementById('feed-name').value;
+            const btn = document.getElementById('add-btn');
+            const errorDiv = document.getElementById('add-error');
+
+            btn.disabled = true;
+            btn.textContent = 'Adding...';
+            errorDiv.style.display = 'none';
+
+            try {
+                const response = await fetch(`${API_BASE}/feeds/`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url, name: name || null })
+                });
+
+                if (!response.ok) {
+                    const data = await response.json();
+                    throw new Error(data.detail || 'Failed to add feed');
+                }
+
+                document.getElementById('feed-url').value = '';
+                document.getElementById('feed-name').value = '';
+                loadFeeds();
+            } catch (err) {
+                errorDiv.textContent = err.message;
+                errorDiv.style.display = 'block';
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Add Feed';
+            }
+        });
+
+        async function loadFeeds() {
+            const loading = document.getElementById('feeds-loading');
+            const list = document.getElementById('feeds-list');
+            const empty = document.getElementById('feeds-empty');
+
+            loading.style.display = 'block';
+            list.style.display = 'none';
+            empty.style.display = 'none';
+
+            try {
+                const response = await fetch(`${API_BASE}/feeds/`);
+                const data = await response.json();
+
+                loading.style.display = 'none';
+
+                if (data.items.length === 0) {
+                    empty.style.display = 'block';
+                    return;
+                }
+
+                list.innerHTML = data.items.map(feed => `
+                    <li class="feed-item">
+                        <div class="feed-info">
+                            <h3>${escapeHtml(feed.name)}</h3>
+                            <p>${feed.episode_count} episodes</p>
+                            <p>
+                                <span class="feed-url">${feed.rehosted_url}</span>
+                                <button class="copy-btn" onclick="copyToClipboard('${feed.rehosted_url}')">Copy</button>
+                            </p>
+                        </div>
+                        <div class="feed-actions">
+                            <button class="btn-secondary" onclick="viewEpisodes(${feed.id}, '${escapeHtml(feed.name)}')">Episodes</button>
+                            <button class="btn-secondary" onclick="refreshFeed(${feed.id})">Refresh</button>
+                            <button class="btn-danger" onclick="deleteFeed(${feed.id})">Delete</button>
+                        </div>
+                    </li>
+                `).join('');
+                list.style.display = 'block';
+            } catch (err) {
+                loading.textContent = 'Failed to load feeds: ' + err.message;
+            }
+        }
+
+        async function viewEpisodes(feedId, feedName) {
+            selectedFeedId = feedId;
+            const card = document.getElementById('episodes-card');
+            const loading = document.getElementById('episodes-loading');
+            const list = document.getElementById('episodes-list');
+            const empty = document.getElementById('episodes-empty');
+            const nameSpan = document.getElementById('selected-feed-name');
+
+            nameSpan.textContent = feedName;
+            card.style.display = 'block';
+            loading.style.display = 'block';
+            list.style.display = 'none';
+            empty.style.display = 'none';
+
+            try {
+                const response = await fetch(`${API_BASE}/episodes/?feed_id=${feedId}`);
+                const data = await response.json();
+
+                loading.style.display = 'none';
+
+                if (data.items.length === 0) {
+                    empty.style.display = 'block';
+                    return;
+                }
+
+                list.innerHTML = data.items.map(ep => `
+                    <div class="episode-item">
+                        <div class="episode-title">${escapeHtml(ep.title)}</div>
+                        <div class="episode-meta">
+                            <span class="status-badge status-${ep.status}">${ep.status}</span>
+                            ${ep.duration_ms ? `<span>${formatDuration(ep.duration_ms)}</span>` : ''}
+                            ${ep.processed_duration_ms && ep.duration_ms ?
+                                `<span>Saved: ${formatDuration(ep.duration_ms - ep.processed_duration_ms)}</span>` : ''}
+                            ${ep.ad_segment_count > 0 ? `<span>${ep.ad_segment_count} ads found</span>` : ''}
+                        </div>
+                    </div>
+                `).join('');
+                list.style.display = 'block';
+            } catch (err) {
+                loading.textContent = 'Failed to load episodes: ' + err.message;
+            }
+        }
+
+        async function refreshFeed(feedId) {
+            try {
+                await fetch(`${API_BASE}/feeds/${feedId}/refresh`, { method: 'POST' });
+                alert('Feed refresh queued!');
+            } catch (err) {
+                alert('Failed to refresh feed: ' + err.message);
+            }
+        }
+
+        async function deleteFeed(feedId) {
+            if (!confirm('Are you sure you want to delete this feed and all its episodes?')) {
+                return;
+            }
+
+            try {
+                await fetch(`${API_BASE}/feeds/${feedId}`, { method: 'DELETE' });
+                loadFeeds();
+                if (selectedFeedId === feedId) {
+                    document.getElementById('episodes-card').style.display = 'none';
+                }
+            } catch (err) {
+                alert('Failed to delete feed: ' + err.message);
+            }
+        }
+
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                alert('Copied to clipboard!');
+            }).catch(() => {
+                prompt('Copy this URL:', text);
+            });
+        }
+
+        function formatDuration(ms) {
+            const seconds = Math.floor(ms / 1000);
+            const hours = Math.floor(seconds / 3600);
+            const minutes = Math.floor((seconds % 3600) / 60);
+            const secs = seconds % 60;
+
+            if (hours > 0) {
+                return `${hours}:${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+            }
+            return `${minutes}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
